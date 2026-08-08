@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build / cache
+frontend/build/
+frontend/.cache/
+*.log
+npm-debug.log*
+.DS_Store
+
+# Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Env (project uses config.js instead)
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.swp
