@@ -13,23 +13,15 @@ router.post('/user/register', async (req, res) => {
       name,
       email,
       password,
-      decoyPassword,
       recoveryQuestion,
       recoveryAnswer,
       phone,
     } = req.body;
 
-    if (!name || !email || !password || !decoyPassword || !recoveryQuestion || !recoveryAnswer) {
+    if (!name || !email || !password || !recoveryQuestion || !recoveryAnswer) {
       return res.status(400).json({
         success: false,
         message: 'All required fields must be provided',
-      });
-    }
-
-    if (password === decoyPassword) {
-      return res.status(400).json({
-        success: false,
-        message: 'Real password and decoy password must be different',
       });
     }
 
@@ -52,7 +44,6 @@ router.post('/user/register', async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
-      decoyPassword,
       recoveryQuestion,
       recoveryAnswer,
       phone: phone || '',
@@ -76,7 +67,7 @@ router.post('/user/register', async (req, res) => {
   }
 });
 
-// User Login (real or decoy)
+// User Login — real password unlocks real vault; any other password opens decoy vault
 router.post('/user/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -110,21 +101,6 @@ router.post('/user/login', async (req, res) => {
     }
 
     const isReal = await user.comparePassword(password);
-    const isDecoy = !isReal ? await user.compareDecoyPassword(password) : false;
-
-    if (!isReal && !isDecoy) {
-      await logActivity({
-        user: user._id,
-        action: 'login_failed',
-        details: `Failed login for ${user.email}`,
-        ipAddress: getClientIp(req),
-      });
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password',
-      });
-    }
-
     const vaultMode = isReal ? 'real' : 'decoy';
 
     user.lastLogin = new Date();
@@ -247,22 +223,22 @@ router.post('/user/recovery/question', async (req, res) => {
   }
 });
 
-// Account recovery - reset passwords
+// Account recovery - reset password
 router.post('/user/recovery/reset', async (req, res) => {
   try {
-    const { email, recoveryAnswer, newPassword, newDecoyPassword } = req.body;
+    const { email, recoveryAnswer, newPassword } = req.body;
 
-    if (!email || !recoveryAnswer || !newPassword || !newDecoyPassword) {
+    if (!email || !recoveryAnswer || !newPassword) {
       return res.status(400).json({
         success: false,
         message: 'All fields are required',
       });
     }
 
-    if (newPassword === newDecoyPassword) {
+    if (newPassword.length < 3) {
       return res.status(400).json({
         success: false,
-        message: 'Real password and decoy password must be different',
+        message: 'Password must be at least 3 characters',
       });
     }
 
@@ -286,7 +262,6 @@ router.post('/user/recovery/reset', async (req, res) => {
     }
 
     user.password = newPassword;
-    user.decoyPassword = newDecoyPassword;
     await user.save();
 
     await logActivity({
@@ -298,7 +273,7 @@ router.post('/user/recovery/reset', async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Passwords reset successfully. Please login with your new password.',
+      message: 'Password reset successfully. Please login with your new password.',
     });
   } catch (err) {
     console.error('Recovery error:', err);

@@ -20,7 +20,6 @@ export default function Register() {
     email: '',
     phone: '',
     password: '',
-    decoyPassword: '',
     recoveryQuestion: QUESTIONS[0],
     recoveryAnswer: '',
   });
@@ -34,11 +33,6 @@ export default function Register() {
     e.preventDefault();
     setError('');
     setSuccess('');
-
-    if (form.password === form.decoyPassword) {
-      setError('Real password and decoy password must be different');
-      return;
-    }
 
     setLoading(true);
     try {
@@ -58,11 +52,12 @@ export default function Register() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card auth-card-wide">
+      <div className="auth-ambient" aria-hidden="true" />
+      <div className="auth-card auth-card-wide auth-enter">
         <div className="auth-header">
           <Link to="/" className="brand-mark">SDV</Link>
           <h1>Create Vault Account</h1>
-          <p>Set a real password for confidential data and a decoy password for dummy data.</p>
+          <p>Set your vault password to protect confidential files.</p>
         </div>
 
         <Alert type="error" message={error} onClose={() => setError('')} />
@@ -82,12 +77,8 @@ export default function Register() {
             <input id="phone" className="form-input" value={form.phone} onChange={update('phone')} />
           </div>
           <div>
-            <label className="form-label" htmlFor="password">Real Password</label>
+            <label className="form-label" htmlFor="password">Password</label>
             <PasswordInput id="password" value={form.password} onChange={update('password')} required autoComplete="new-password" />
-          </div>
-          <div>
-            <label className="form-label" htmlFor="decoyPassword">Decoy Password</label>
-            <PasswordInput id="decoyPassword" value={form.decoyPassword} onChange={update('decoyPassword')} required autoComplete="new-password" />
           </div>
           <div>
             <label className="form-label" htmlFor="recoveryQuestion">Recovery Question</label>

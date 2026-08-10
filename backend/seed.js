@@ -28,12 +28,11 @@ async function seedDatabase() {
       name: 'Demo User',
       email: userEmail,
       password: 'user123',
-      decoyPassword: 'decoy123',
       recoveryQuestion: 'What is your favorite color?',
       recoveryAnswer: 'blue',
       phone: '9876543210',
     });
-    console.log(`✓ User created: ${userEmail} / user123 (decoy: decoy123)`);
+    console.log(`✓ User created: ${userEmail} / user123 (any other password opens decoy vault)`);
   } else {
     console.log(`✓ User already exists: ${userEmail}`);
   }

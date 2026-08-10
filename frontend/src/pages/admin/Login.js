@@ -32,7 +32,8 @@ export default function AdminLogin() {
 
   return (
     <div className="auth-page admin-auth">
-      <div className="auth-card">
+      <div className="auth-ambient admin-ambient" aria-hidden="true" />
+      <div className="auth-card auth-enter">
         <div className="auth-header">
           <Link to="/" className="brand-mark admin">ADM</Link>
           <h1>Admin Sign In</h1>

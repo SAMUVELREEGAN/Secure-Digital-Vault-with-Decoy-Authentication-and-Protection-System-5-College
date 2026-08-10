@@ -11,7 +11,6 @@ export default function Recovery() {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newDecoyPassword, setNewDecoyPassword] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,20 +30,15 @@ export default function Recovery() {
     }
   };
 
-  const resetPasswords = async (e) => {
+  const resetPassword = async (e) => {
     e.preventDefault();
     setError('');
-    if (newPassword === newDecoyPassword) {
-      setError('Real and decoy passwords must differ');
-      return;
-    }
     setLoading(true);
     try {
       const res = await authAPI.resetPassword({
         email: email.trim(),
         recoveryAnswer: answer,
         newPassword,
-        newDecoyPassword,
       });
       if (res.data.success) {
         setSuccess(res.data.message);
@@ -59,11 +53,12 @@ export default function Recovery() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className="auth-ambient" aria-hidden="true" />
+      <div className="auth-card auth-enter">
         <div className="auth-header">
           <Link to="/" className="brand-mark">SDV</Link>
           <h1>Account Recovery</h1>
-          <p>Reset your real and decoy passwords using your security question.</p>
+          <p>Reset your vault password using your security question.</p>
         </div>
 
         <Alert type="error" message={error} onClose={() => setError('')} />
@@ -85,7 +80,7 @@ export default function Recovery() {
             </button>
           </form>
         ) : (
-          <form onSubmit={resetPasswords} className="auth-form">
+          <form onSubmit={resetPassword} className="auth-form">
             <div className="info-box">
               <strong>Security Question</strong>
               <p>{question}</p>
@@ -93,14 +88,11 @@ export default function Recovery() {
             <label className="form-label" htmlFor="answer">Your Answer</label>
             <input id="answer" className="form-input" value={answer} onChange={(e) => setAnswer(e.target.value)} required />
 
-            <label className="form-label" htmlFor="newPassword">New Real Password</label>
+            <label className="form-label" htmlFor="newPassword">New Password</label>
             <PasswordInput id="newPassword" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required autoComplete="new-password" />
 
-            <label className="form-label" htmlFor="newDecoy">New Decoy Password</label>
-            <PasswordInput id="newDecoy" value={newDecoyPassword} onChange={(e) => setNewDecoyPassword(e.target.value)} required autoComplete="new-password" />
-
             <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-              {loading ? 'Resetting...' : 'Reset Passwords'}
+              {loading ? 'Resetting...' : 'Reset Password'}
             </button>
           </form>
         )}

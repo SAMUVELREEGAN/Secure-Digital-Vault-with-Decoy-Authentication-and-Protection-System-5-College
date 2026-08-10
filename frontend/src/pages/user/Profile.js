@@ -11,7 +11,6 @@ export default function Profile() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newDecoyPassword, setNewDecoyPassword] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
@@ -32,20 +31,16 @@ export default function Profile() {
     }
   };
 
-  const savePasswords = async (e) => {
+  const savePassword = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError('');
     setSuccess('');
     try {
-      const payload = { currentPassword };
-      if (newPassword) payload.newPassword = newPassword;
-      if (newDecoyPassword) payload.newDecoyPassword = newDecoyPassword;
-      await userAPI.updatePasswords(payload);
-      setSuccess('Passwords updated');
+      await userAPI.updatePasswords({ currentPassword, newPassword });
+      setSuccess('Password updated');
       setCurrentPassword('');
       setNewPassword('');
-      setNewDecoyPassword('');
     } catch (err) {
       setError(err.response?.data?.message || 'Password update failed');
     } finally {
@@ -58,7 +53,7 @@ export default function Profile() {
       <div className="page-header">
         <div>
           <h2>Profile & Security</h2>
-          <p>Manage your account details and vault passwords.</p>
+          <p>Manage your account details and vault password.</p>
         </div>
       </div>
 
@@ -82,19 +77,17 @@ export default function Profile() {
         </div>
 
         <div className="panel">
-          <h3>Change Passwords</h3>
+          <h3>Change Password</h3>
           {vaultMode === 'decoy' ? (
-            <p className="muted">Password changes are only available in a real vault session.</p>
+            <p className="muted">Password changes are only available after signing in with your vault password.</p>
           ) : (
-            <form onSubmit={savePasswords} className="auth-form">
-              <label className="form-label">Current Real Password</label>
+            <form onSubmit={savePassword} className="auth-form">
+              <label className="form-label">Current Password</label>
               <PasswordInput value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
-              <label className="form-label">New Real Password (optional)</label>
-              <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" />
-              <label className="form-label">New Decoy Password (optional)</label>
-              <PasswordInput value={newDecoyPassword} onChange={(e) => setNewDecoyPassword(e.target.value)} autoComplete="new-password" />
+              <label className="form-label">New Password</label>
+              <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required autoComplete="new-password" />
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? 'Updating...' : 'Update Passwords'}
+                {saving ? 'Updating...' : 'Update Password'}
               </button>
             </form>
           )}

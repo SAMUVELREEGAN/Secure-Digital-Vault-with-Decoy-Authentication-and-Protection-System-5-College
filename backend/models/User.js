@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     },
     decoyPassword: {
       type: String,
-      required: true,
+      required: false,
     },
     recoveryQuestion: {
       type: String,
@@ -56,7 +56,7 @@ userSchema.pre('save', async function () {
   if (this.isModified('password')) {
     this.password = await bcrypt.hash(this.password, 10);
   }
-  if (this.isModified('decoyPassword')) {
+  if (this.isModified('decoyPassword') && this.decoyPassword) {
     this.decoyPassword = await bcrypt.hash(this.decoyPassword, 10);
   }
   if (this.isModified('recoveryAnswer')) {
@@ -69,10 +69,6 @@ userSchema.pre('save', async function () {
 
 userSchema.methods.comparePassword = async function (candidate) {
   return bcrypt.compare(candidate, this.password);
-};
-
-userSchema.methods.compareDecoyPassword = async function (candidate) {
-  return bcrypt.compare(candidate, this.decoyPassword);
 };
 
 userSchema.methods.compareRecoveryAnswer = async function (candidate) {

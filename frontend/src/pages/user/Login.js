@@ -32,11 +32,12 @@ export default function UserLogin() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className="auth-ambient" aria-hidden="true" />
+      <div className="auth-card auth-enter">
         <div className="auth-header">
           <Link to="/" className="brand-mark">SDV</Link>
-          <h1>User Sign In</h1>
-          <p>Enter your password to open the vault. A decoy password opens the decoy vault.</p>
+          <h1>Unlock your vault</h1>
+          <p>Sign in with your email and vault password.</p>
         </div>
 
         <Alert type="error" message={error} onClose={() => setError('')} />

@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export default function UserLayout({ children }) {
-  const { user, vaultMode, logoutUser } = useAuth();
+  const { user, logoutUser } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -24,16 +24,23 @@ export default function UserLayout({ children }) {
           <div className="brand-mark">SDV</div>
           <div>
             <strong>Secure Vault</strong>
-            <span className={`vault-badge ${vaultMode}`}>
-              {vaultMode === 'decoy' ? 'Decoy Mode' : 'Real Vault'}
-            </span>
+            <span className="sidebar-tagline">Encrypted storage</span>
           </div>
         </div>
 
         <nav className="sidebar-nav" onClick={closeMenu}>
-          <NavLink to="/dashboard" end>Dashboard</NavLink>
-          <NavLink to="/vault">My Vault</NavLink>
-          <NavLink to="/profile">Profile</NavLink>
+          <NavLink to="/dashboard" end>
+            <span className="nav-ico" aria-hidden="true">◈</span>
+            Dashboard
+          </NavLink>
+          <NavLink to="/vault">
+            <span className="nav-ico" aria-hidden="true">▣</span>
+            My Vault
+          </NavLink>
+          <NavLink to="/profile">
+            <span className="nav-ico" aria-hidden="true">◎</span>
+            Profile
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
@@ -61,10 +68,10 @@ export default function UserLayout({ children }) {
           </button>
           <div className="topbar-title">
             <h1>Digital Vault</h1>
-            <p>{vaultMode === 'decoy' ? 'Protected decoy session' : 'Encrypted real vault session'}</p>
+            <p>Your confidential files, encrypted and private</p>
           </div>
         </header>
-        <main className="page-content">{children}</main>
+        <main className="page-content reveal-page">{children}</main>
       </div>
     </div>
   );

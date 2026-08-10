@@ -91,10 +91,21 @@ router.put('/passwords', async (req, res) => {
       });
     }
 
-    const { currentPassword, newPassword, newDecoyPassword } = req.body;
+    const { currentPassword, newPassword } = req.body;
 
     if (!currentPassword) {
       return res.status(400).json({ success: false, message: 'Current password is required' });
+    }
+
+    if (!newPassword) {
+      return res.status(400).json({ success: false, message: 'New password is required' });
+    }
+
+    if (newPassword.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 3 characters',
+      });
     }
 
     const valid = await req.user.comparePassword(currentPassword);
@@ -102,63 +113,21 @@ router.put('/passwords', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Current password is incorrect' });
     }
 
-    if (newPassword) {
-      if (newDecoyPassword && newPassword === newDecoyPassword) {
-        return res.status(400).json({
-          success: false,
-          message: 'Real and decoy passwords must differ',
-        });
-      }
-      const decoyCheck = newDecoyPassword || null;
-      if (!decoyCheck) {
-        const matchesDecoy = await req.user.compareDecoyPassword(newPassword);
-        if (matchesDecoy) {
-          return res.status(400).json({
-            success: false,
-            message: 'New password cannot match decoy password',
-          });
-        }
-      }
-      req.user.password = newPassword;
-      await logActivity({
-        user: req.user._id,
-        action: 'password_change',
-        details: `Real password changed by ${req.user.email}`,
-        vaultType: 'real',
-        ipAddress: getClientIp(req),
-      });
-    }
-
-    if (newDecoyPassword) {
-      if (newPassword && newPassword === newDecoyPassword) {
-        return res.status(400).json({
-          success: false,
-          message: 'Real and decoy passwords must differ',
-        });
-      }
-      const matchesReal = await req.user.comparePassword(newDecoyPassword);
-      if (matchesReal && !newPassword) {
-        return res.status(400).json({
-          success: false,
-          message: 'Decoy password cannot match real password',
-        });
-      }
-      req.user.decoyPassword = newDecoyPassword;
-      await logActivity({
-        user: req.user._id,
-        action: 'decoy_password_change',
-        details: `Decoy password changed by ${req.user.email}`,
-        vaultType: 'real',
-        ipAddress: getClientIp(req),
-      });
-    }
+    req.user.password = newPassword;
+    await logActivity({
+      user: req.user._id,
+      action: 'password_change',
+      details: `Password changed by ${req.user.email}`,
+      vaultType: 'real',
+      ipAddress: getClientIp(req),
+    });
 
     await req.user.save();
 
-    return res.json({ success: true, message: 'Passwords updated successfully' });
+    return res.json({ success: true, message: 'Password updated successfully' });
   } catch (err) {
     console.error('Password change error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to update passwords' });
+    return res.status(500).json({ success: false, message: 'Failed to update password' });
   }
 });
 

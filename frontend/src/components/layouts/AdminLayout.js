@@ -24,7 +24,7 @@ export default function AdminLayout({ children }) {
           <div className="brand-mark admin">ADM</div>
           <div>
             <strong>Admin Panel</strong>
-            <span className="vault-badge admin">Control Center</span>
+            <span className="sidebar-tagline">Control center</span>
           </div>
         </div>
 
@@ -65,7 +65,7 @@ export default function AdminLayout({ children }) {
             <p>Monitor users, vaults, and security events</p>
           </div>
         </header>
-        <main className="page-content">{children}</main>
+        <main className="page-content reveal-page">{children}</main>
       </div>
     </div>
   );

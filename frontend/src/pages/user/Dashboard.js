@@ -6,7 +6,7 @@ import UserLayout from '../../components/layouts/UserLayout';
 import { Spinner, Alert, formatBytes, formatDate } from '../../components/common/UI';
 
 export default function UserDashboard() {
-  const { user, vaultMode } = useAuth();
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,9 +33,7 @@ export default function UserDashboard() {
       <div className="page-header">
         <div>
           <h2>Welcome, {user?.name}</h2>
-          <p>
-            You are in <strong>{vaultMode === 'decoy' ? 'decoy' : 'real'}</strong> vault mode.
-          </p>
+          <p>Your vault is ready. Add notes or upload documents anytime.</p>
         </div>
         <Link to="/vault" className="btn btn-primary">Open Vault</Link>
       </div>
@@ -47,27 +45,27 @@ export default function UserDashboard() {
       ) : (
         <>
           <div className="stat-grid">
-            <div className="stat-card">
+            <div className="stat-card stagger-1">
               <span className="stat-label">Vault Items</span>
               <strong className="stat-value">{stats?.totalItems ?? 0}</strong>
             </div>
-            <div className="stat-card">
+            <div className="stat-card stagger-2">
               <span className="stat-label">Storage Used</span>
               <strong className="stat-value">{formatBytes(stats?.totalSize)}</strong>
             </div>
-            <div className="stat-card">
+            <div className="stat-card stagger-3">
               <span className="stat-label">Last Login</span>
               <strong className="stat-value sm">{formatDate(stats?.lastLogin)}</strong>
             </div>
-            <div className="stat-card">
-              <span className="stat-label">Session Mode</span>
-              <strong className={`stat-value sm mode-${vaultMode}`}>
-                {vaultMode === 'decoy' ? 'Decoy' : 'Real'}
+            <div className="stat-card stagger-4">
+              <span className="stat-label">Categories</span>
+              <strong className="stat-value sm">
+                {stats?.byCategory ? Object.keys(stats.byCategory).length : 0}
               </strong>
             </div>
           </div>
 
-          <div className="panel">
+          <div className="panel panel-lift">
             <h3>Categories</h3>
             {stats?.byCategory && Object.keys(stats.byCategory).length > 0 ? (
               <div className="chip-row">
@@ -79,12 +77,6 @@ export default function UserDashboard() {
               <p className="muted">No items yet. Upload documents or create notes in your vault.</p>
             )}
           </div>
-
-          {vaultMode === 'decoy' && (
-            <div className="info-banner">
-              This session shows decoy data only. Real confidential files are not accessible here.
-            </div>
-          )}
         </>
       )}
     </UserLayout>

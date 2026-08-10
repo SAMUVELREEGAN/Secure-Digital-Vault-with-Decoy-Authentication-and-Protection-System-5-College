@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useAuth } from '../../context/AuthContext';
 import { userAPI } from '../../api/services';
 import UserLayout from '../../components/layouts/UserLayout';
 import {
@@ -11,8 +10,74 @@ import {
   formatDate,
 } from '../../components/common/UI';
 
+function isImageType(type = '') {
+  return type.startsWith('image/');
+}
+
+function isPdfType(type = '') {
+  return type === 'application/pdf' || type.includes('pdf');
+}
+
+function isTextType(type = '', name = '') {
+  if (type.startsWith('text/')) return true;
+  return /\.(txt|md|csv|json|log)$/i.test(name);
+}
+
+function FilePreviewBody({ item, previewUrl, previewText, previewLoading, onDownload }) {
+  if (!item) return null;
+
+  if (previewLoading) {
+    return (
+      <div className="file-preview">
+        <div className="center-pad"><Spinner /></div>
+      </div>
+    );
+  }
+
+  if (previewText) {
+    return (
+      <div className="file-preview">
+        <pre className="text-preview">{previewText}</pre>
+      </div>
+    );
+  }
+
+  if (previewUrl && isImageType(item.fileType)) {
+    return (
+      <div className="file-preview">
+        <img src={previewUrl} alt={item.originalName || item.title} />
+      </div>
+    );
+  }
+
+  if (previewUrl && isPdfType(item.fileType)) {
+    return (
+      <div className="file-preview">
+        <iframe title={item.originalName || 'Document preview'} src={previewUrl} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="file-preview">
+      <div className="file-preview-fallback">
+        <p className="file-name">{item.originalName || 'Document ready'}</p>
+        <p>
+          {previewUrl
+            ? 'Inline preview is not supported for this file type. You can still download it.'
+            : 'Preview could not be loaded. Try downloading the file instead.'}
+        </p>
+        <div className="btn-row" style={{ justifyContent: 'center', marginTop: '1rem' }}>
+          <button type="button" className="btn btn-primary" onClick={() => onDownload(item)}>
+            Download Document
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Vault() {
-  const { vaultMode } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -20,6 +85,10 @@ export default function Vault() {
   const [noteOpen, setNoteOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [viewItem, setViewItem] = useState(null);
+  const [previewItem, setPreviewItem] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewText, setPreviewText] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [noteForm, setNoteForm] = useState({
     title: '',
@@ -33,6 +102,24 @@ export default function Vault() {
     category: 'document',
     file: null,
   });
+
+  const clearPreviewMedia = useCallback(() => {
+    setPreviewUrl((prev) => {
+      if (prev) window.URL.revokeObjectURL(prev);
+      return '';
+    });
+    setPreviewText('');
+    setPreviewLoading(false);
+  }, []);
+
+  const closeView = useCallback(() => {
+    setViewItem(null);
+  }, []);
+
+  const closePreview = useCallback(() => {
+    setPreviewItem(null);
+    clearPreviewMedia();
+  }, [clearPreviewMedia]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,6 +137,10 @@ export default function Vault() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => () => {
+    if (previewUrl) window.URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const createNote = async (e) => {
     e.preventDefault();
@@ -99,7 +190,8 @@ export default function Vault() {
     try {
       await userAPI.deleteItem(id);
       setSuccess('Item deleted');
-      setViewItem(null);
+      closeView();
+      closePreview();
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'Delete failed');
@@ -109,7 +201,8 @@ export default function Vault() {
   const downloadItem = async (item) => {
     try {
       const res = await userAPI.downloadFile(item._id);
-      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const blob = new Blob([res.data], { type: item.fileType || res.data.type || 'application/octet-stream' });
+      const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = item.originalName || 'download';
@@ -120,7 +213,29 @@ export default function Vault() {
     }
   };
 
+  const loadFilePreview = async (item) => {
+    clearPreviewMedia();
+    setPreviewLoading(true);
+    try {
+      const fileRes = await userAPI.downloadFile(item._id);
+      const type = item.fileType || fileRes.data.type || 'application/octet-stream';
+      const blob = new Blob([fileRes.data], { type });
+
+      if (isTextType(type, item.originalName || '')) {
+        const text = await blob.text();
+        setPreviewText(text);
+      } else {
+        setPreviewUrl(window.URL.createObjectURL(blob));
+      }
+    } catch {
+      setError('Preview failed. You can still download the file.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const openView = async (item) => {
+    setError('');
     try {
       const res = await userAPI.getItem(item._id);
       setViewItem(res.data.item);
@@ -129,16 +244,28 @@ export default function Vault() {
     }
   };
 
+  const openPreview = async (item) => {
+    setError('');
+    try {
+      const res = await userAPI.getItem(item._id);
+      const fullItem = res.data.item;
+      if (!fullItem?.hasFile) {
+        setError('No uploaded document to preview for this entry.');
+        return;
+      }
+      setPreviewItem(fullItem);
+      await loadFilePreview(fullItem);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to open preview');
+    }
+  };
+
   return (
     <UserLayout>
       <div className="page-header">
         <div>
           <h2>My Vault</h2>
-          <p>
-            {vaultMode === 'decoy'
-              ? 'Decoy vault — non-sensitive dummy data'
-              : 'Real vault — confidential encrypted data'}
-          </p>
+          <p>Encrypted notes and documents — private to your session.</p>
         </div>
         <div className="btn-row">
           <button type="button" className="btn btn-outline" onClick={() => setNoteOpen(true)}>
@@ -167,8 +294,11 @@ export default function Vault() {
         />
       ) : (
         <div className="vault-grid">
-          {items.map((item) => (
-            <article key={item._id} className="vault-card">
+          {items.map((item, index) => (
+            <article
+              key={item._id}
+              className={`vault-card stagger-${(index % 6) + 1}`}
+            >
               <div className="vault-card-top">
                 <span className="chip">{item.category}</span>
                 {item.hasFile && <span className="chip muted-chip">File</span>}
@@ -184,9 +314,14 @@ export default function Vault() {
                   View
                 </button>
                 {item.hasFile && (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => downloadItem(item)}>
-                    Download
-                  </button>
+                  <>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => openPreview(item)}>
+                      Preview
+                    </button>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => downloadItem(item)}>
+                      Download
+                    </button>
+                  </>
                 )}
                 <button type="button" className="btn btn-sm btn-danger" onClick={() => deleteItem(item._id)}>
                   Delete
@@ -265,31 +400,120 @@ export default function Vault() {
       <Modal
         open={Boolean(viewItem)}
         title={viewItem?.title || 'Item'}
-        onClose={() => setViewItem(null)}
+        size="lg"
+        onClose={closeView}
         footer={
           <>
             {viewItem?.hasFile && (
-              <button type="button" className="btn btn-outline" onClick={() => downloadItem(viewItem)}>Download</button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    closeView();
+                    openPreview(viewItem);
+                  }}
+                >
+                  Preview
+                </button>
+                <button type="button" className="btn btn-outline" onClick={() => downloadItem(viewItem)}>
+                  Download
+                </button>
+              </>
             )}
             <button type="button" className="btn btn-danger" onClick={() => deleteItem(viewItem._id)}>Delete</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setViewItem(null)}>Close</button>
+            <button type="button" className="btn btn-ghost" onClick={closeView}>Close</button>
           </>
         }
       >
         {viewItem && (
           <div className="item-detail">
-            <p><strong>Category:</strong> {viewItem.category}</p>
-            <p><strong>Description:</strong> {viewItem.description || '—'}</p>
-            {viewItem.hasFile && (
-              <p><strong>File:</strong> {viewItem.originalName} ({formatBytes(viewItem.fileSize)})</p>
-            )}
-            {viewItem.content && (
-              <>
-                <strong>Content</strong>
+            <div className="detail-grid">
+              <div className="detail-field">
+                <span>Category</span>
+                <strong>{viewItem.category || '—'}</strong>
+              </div>
+              <div className="detail-field">
+                <span>Created</span>
+                <strong>{formatDate(viewItem.createdAt)}</strong>
+              </div>
+              <div className="detail-field full">
+                <span>Description</span>
+                <strong>{viewItem.description || '—'}</strong>
+              </div>
+              {viewItem.hasFile && (
+                <>
+                  <div className="detail-field">
+                    <span>Document</span>
+                    <strong>{viewItem.originalName || 'Uploaded file'}</strong>
+                  </div>
+                  <div className="detail-field">
+                    <span>Size / Type</span>
+                    <strong>
+                      {formatBytes(viewItem.fileSize)}
+                      {viewItem.fileType ? ` · ${viewItem.fileType}` : ''}
+                    </strong>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {viewItem.content ? (
+              <div>
+                <div className="detail-field full" style={{ marginBottom: '0.55rem' }}>
+                  <span>Content</span>
+                </div>
                 <pre className="content-box">{viewItem.content}</pre>
-              </>
+              </div>
+            ) : null}
+
+            {!viewItem.content && !viewItem.hasFile && (
+              <p className="muted">No additional content stored for this entry.</p>
             )}
-            <p className="muted">Created {formatDate(viewItem.createdAt)}</p>
+
+            {viewItem.hasFile && (
+              <p className="muted">Use Preview to open the uploaded document, or Download to save it.</p>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(previewItem)}
+        title={`Preview · ${previewItem?.originalName || previewItem?.title || 'Document'}`}
+        size="lg"
+        onClose={closePreview}
+        footer={
+          <>
+            <button type="button" className="btn btn-outline" onClick={() => downloadItem(previewItem)}>
+              Download
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={closePreview}>Close</button>
+          </>
+        }
+      >
+        {previewItem && (
+          <div className="item-detail">
+            <div className="detail-grid">
+              <div className="detail-field">
+                <span>File name</span>
+                <strong>{previewItem.originalName || '—'}</strong>
+              </div>
+              <div className="detail-field">
+                <span>Size / Type</span>
+                <strong>
+                  {formatBytes(previewItem.fileSize)}
+                  {previewItem.fileType ? ` · ${previewItem.fileType}` : ''}
+                </strong>
+              </div>
+            </div>
+            <FilePreviewBody
+              item={previewItem}
+              previewUrl={previewUrl}
+              previewText={previewText}
+              previewLoading={previewLoading}
+              onDownload={downloadItem}
+            />
           </div>
         )}
       </Modal>

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export function LoadingScreen({ message = 'Loading...' }) {
   return (
@@ -44,8 +45,23 @@ export function Alert({ type = 'info', message, onClose }) {
 }
 
 export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
-  return (
+
+  return createPortal(
     <div className="modal-overlay" onClick={onClose} role="presentation">
       <div
         className={`modal modal-${size}`}
@@ -62,7 +78,8 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
